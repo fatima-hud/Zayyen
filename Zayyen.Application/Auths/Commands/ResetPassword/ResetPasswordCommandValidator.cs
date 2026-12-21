@@ -23,12 +23,12 @@ namespace Zayyen.Application.Auths.Commands.ResetPassword
             RegexOptions.IgnoreCase))
     .WithMessage("يجب أن يكون البريد الإلكتروني من Gmail");
 
-            RuleFor(x => x.Code)
-    .Cascade(CascadeMode.Stop)
-    .NotEmpty()
-    .WithMessage("كود التأكيد مطلوب")
-    .Matches(@"^\d{6}$")
-    .WithMessage("الكود يجب أن يتكون من 6 أرقام");
+               RuleFor(x => x.Code)
+       .Cascade(CascadeMode.Stop)
+       .NotEmpty()
+       .WithMessage("كود التأكيد مطلوب")
+       .Matches(@"^\d{6}$")
+       .WithMessage("الكود يجب أن يتكون من 6 أرقام");
             RuleFor(x => x.NewPassword)
      .NotEmpty()
      .MinimumLength(8)
