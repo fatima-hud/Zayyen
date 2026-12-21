@@ -1,0 +1,6 @@
+<Solution>
+  <Project Path="Zayyen.Api/Zayyen.Api.csproj" />
+  <Project Path="Zayyen.Application/Zayyen.Application.csproj" />
+  <Project Path="Zayyen.Core/Zayyen.Core.csproj" />
+  <Project Path="Zayyen.Infrastructure/Zayyen.Infrastructure.csproj" />
+</Solution>

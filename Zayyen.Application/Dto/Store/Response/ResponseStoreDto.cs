@@ -1,0 +1,56 @@
+﻿using Zayyen.Application.Dto.Request;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text;
+using System.Threading.Tasks;
+namespace Zayyen.Application.Dto.Store.Response
+ {
+    public class ResponseStoreDto
+     {
+        public int Id {
+            get;
+            set;
+        }
+        public string StoreName {
+            get;
+            set;
+        }
+        public string Description {
+            get;
+            set;
+        }
+        public string StorePhoneNumber {
+            get;
+            set;
+        }
+        public string Address {
+            get;
+            set;
+        }
+        public string StoreEmail {
+            get;
+            set;
+        }
+        public string Logo {
+            get;
+            set;
+        }
+        public string FeaturedImage {
+            get;
+            set;
+        }
+        public TimeSpan WorkingHoursStart {
+            get;
+            set;
+        }
+        public TimeSpan WorkingHoursEnd {
+            get;
+            set;
+        }
+        public bool IsActive {
+            get;
+            set;
+        }
+    }
+}
