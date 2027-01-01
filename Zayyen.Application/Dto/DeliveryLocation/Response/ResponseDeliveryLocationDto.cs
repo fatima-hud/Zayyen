@@ -1,6 +1,4 @@
-﻿using System;
-
-namespace Zayyen.Application.Dto.DeliveryLocation.Response
+﻿namespace Zayyen.Application.Dto.DeliveryLocation.Response
 {
     public class ResponseDeliveryLocationDto
     {

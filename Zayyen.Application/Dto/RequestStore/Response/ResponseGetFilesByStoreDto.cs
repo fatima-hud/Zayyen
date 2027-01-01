@@ -1,25 +1,11 @@
-﻿using Microsoft.AspNetCore.Http;
-using System;
-using System.Collections.Generic;
-using System.ComponentModel.DataAnnotations;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
-namespace Zayyen.Application.Dto.RequestStore.Response
- {
+﻿namespace Zayyen.Application.Dto.RequestStore.Response
+{
     public class ResponseGetFilesByStoreDto
-     {
-        public string NationalIdFrontImage {
-            get;
-            set;
-        }
-        public string NationalIdBackImage {
-            get;
-            set;
-        }
-        public string StoreLicenseImage {
-            get;
-            set;
-        }
+    {
+        public string NationalIdFrontImage { get; set; } = string.Empty;
+
+        public string NationalIdBackImage { get; set; } = string.Empty;
+
+        public string StoreLicenseImage { get; set; } = string.Empty;
     }
 }

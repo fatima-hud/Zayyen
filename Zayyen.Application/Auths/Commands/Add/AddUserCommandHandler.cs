@@ -1,5 +1,4 @@
-﻿using Microsoft.Extensions.Logging;
-using Zayyen.Application.Services.OtpCodes;
+﻿using Zayyen.Application.Services.Emails;
 
 namespace Zayyen.Application.Auths.Commands.Add
 {
@@ -7,22 +6,18 @@ namespace Zayyen.Application.Auths.Commands.Add
     {
         private readonly UserManager<User> _userManager;
         private readonly IUserRepository _userRepository;
-        private readonly IOtpCodeService _otpCodeService;
-        
+        private readonly IEmailService _emailService;
 
-
-        public AddUserCommandHandler(UserManager<User> userManager, IUserRepository userRepository, IOtpCodeService otpCodeService)
+        public AddUserCommandHandler(UserManager<User> userManager, IUserRepository userRepository, IEmailService emailService)
         {
             _userManager = userManager;
             _userRepository = userRepository;
-            _otpCodeService = otpCodeService;
-        
-
+            _emailService = emailService;
         }
 
         public async Task<Result> Handle(AddUserCommand request, CancellationToken cancellationToken)
         {
-          
+
             var user = new User
             {
 
@@ -74,7 +69,7 @@ namespace Zayyen.Application.Auths.Commands.Add
                             roleResult.Errors.Select(x => x.Description)));
                 }
 
-                var code = await _otpCodeService.CreateOtp(user.Email);
+                var code = await _emailService.CreateOtp(user.Email,cancellationToken);
                 if (code is null)
                 {
                     await trans.RollbackAsync(cancellationToken);

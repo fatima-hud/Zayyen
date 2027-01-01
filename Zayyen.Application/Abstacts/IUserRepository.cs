@@ -1,4 +1,4 @@
-﻿using Zayyen.Core.DtoHelping;
+﻿using Zayyen.Application.Dto.User;
 using Zayyen.Infrastructure.InfrastructureBases;
 namespace Zayyen.Application.Abstacts
 {

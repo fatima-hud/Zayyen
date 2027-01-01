@@ -1,8 +1,4 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Text;
-using Zayyen.Application.Services.Emails;
-using Zayyen.Application.Services.Users;
+﻿using Zayyen.Application.Services.Emails;
 
 namespace Zayyen.Application.Auths.Commands.ForgotPassword
 {
@@ -22,8 +18,8 @@ namespace Zayyen.Application.Auths.Commands.ForgotPassword
             var user = await _userRepository.GetActiveUserByEmailAsync(request.Email, cancellationToken);
             if (user == null)
                 return Result.NotFound("المستخدم غير موجود");
-            //Generate Random Number
-            var code = await _emailService.CreateOtp(request.Email);
+          
+            var code = await _emailService.CreateOtp(request.Email,cancellationToken);
             if (code is null)
             {
                 return Result.BadRequest("فشل ارسال الكود لتأكيد البريد الالكتروني");

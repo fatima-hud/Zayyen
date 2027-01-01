@@ -1,6 +1,4 @@
-﻿using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.Storage;
-using Zayyen.Database;
+﻿using Microsoft.EntityFrameworkCore.Storage;
 using Zayyen.Infrastructure.InfrastructureBases;
 namespace Zayyen.Infrastructure.Repositories
 {
@@ -8,7 +6,7 @@ namespace Zayyen.Infrastructure.Repositories
     {
 
         protected ApplicationDbContext _dbContext { get; set; }
-        
+
         public GenericRepositoryAsync(ApplicationDbContext dbContext)
         {
             _dbContext = dbContext;
@@ -22,16 +20,16 @@ namespace Zayyen.Infrastructure.Repositories
         {
             return _dbContext.Set<T>().AsNoTracking().AsQueryable();
         }
-        public virtual async Task<T?> GetByIdAsync(int id)
+        public virtual async Task<T?> GetByIdAsync(int id, CancellationToken cancellationToken)
         {
-            return await _dbContext.Set<T>().FindAsync(id);
+            return await _dbContext.Set<T>().FindAsync(id, cancellationToken);
         }
         public virtual async Task AddAsync(T entity, CancellationToken cancellationToken)
         {
             await _dbContext.Set<T>().AddAsync(entity);
             await _dbContext.SaveChangesAsync(cancellationToken);
         }
-        public virtual async Task AddRangeAsync(ICollection<T> entities,CancellationToken cancellationToken)
+        public virtual async Task AddRangeAsync(ICollection<T> entities, CancellationToken cancellationToken)
         {
             await _dbContext.Set<T>().AddRangeAsync(entities);
             await _dbContext.SaveChangesAsync(cancellationToken);
@@ -53,12 +51,12 @@ namespace Zayyen.Infrastructure.Repositories
 
             await _dbContext.SaveChangesAsync(cancellationToken);
         }
-        public virtual async Task DeleteAsync(T entity,CancellationToken cancellationToken)
+        public virtual async Task DeleteAsync(T entity, CancellationToken cancellationToken)
         {
             _dbContext.Set<T>().Remove(entity);
             await _dbContext.SaveChangesAsync(cancellationToken);
         }
-        public virtual async Task DeleteRangeAsync(ICollection<T> entities,CancellationToken cancellationToken)
+        public virtual async Task DeleteRangeAsync(ICollection<T> entities, CancellationToken cancellationToken)
         {
             foreach (var entity in entities)
             {
@@ -82,6 +80,6 @@ namespace Zayyen.Infrastructure.Repositories
         {
             await _dbContext.Database.RollbackTransactionAsync();
         }
-   
+
     }
 }

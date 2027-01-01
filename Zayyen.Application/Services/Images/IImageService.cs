@@ -9,7 +9,7 @@ namespace Zayyen.Application.Services.Images
  {
     public interface IImageService
      {
-        public Task <Result <string >> UploadImageAsync(IFormFile file);
+        public Task <Result <string >> UploadImageAsync(IFormFile file,CancellationToken cancellationToken);
         Task <Result > DeleteImageAsync(string imageUrl);
     }
 }

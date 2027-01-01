@@ -1,13 +1,4 @@
-﻿using Microsoft.EntityFrameworkCore;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
-using Zayyen.Application.Abstacts;
-using Zayyen.Core.Entity;
-using Zayyen.Database;
-namespace Zayyen.Infrastructure.Repositories
+﻿namespace Zayyen.Infrastructure.Repositories
 {
     public class CommentRepository : GenericRepositoryAsync<Comment>, ICommentRepository
     {

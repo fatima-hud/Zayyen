@@ -1,19 +1,9 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
-namespace Zayyen.Application.Dto.Store.Response
- {
+﻿namespace Zayyen.Application.Dto.Store.Response
+{
     public class ResponseStoreLocationDto
-     {
-        public double Latitude {
-            get;
-            set;
-        }
-        public double Longitude {
-            get;
-            set;
-        }
+    {
+        public double Latitude { get; set; }
+
+        public double Longitude { get; set; }
     }
 }

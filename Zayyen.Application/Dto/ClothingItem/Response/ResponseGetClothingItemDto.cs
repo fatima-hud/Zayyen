@@ -1,5 +1,4 @@
-﻿using Zayyen.Core.DtoHelping.ClothingItem.Response;
-namespace Zayyen.Application.Dto.ClothingItem.Response
+﻿namespace Zayyen.Application.Dto.ClothingItem.Response
 {
     public class ResponseGetClothingItemDto
     {

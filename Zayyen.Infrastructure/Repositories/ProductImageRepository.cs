@@ -1,14 +1,5 @@
-﻿using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.Storage;
-using System;
-using System.Collections.Generic;
-using System.Text;
-using Zayyen.Application.Abstacts;
-using Zayyen.Core;
-using Zayyen.Core.DtoHelping.ClothingItem.Response;
-using Zayyen.Core.Entity;
+﻿using Zayyen.Application.Dto.ClothingItem.Response;
 using Zayyen.Core.Helping;
-using Zayyen.Database;
 
 namespace Zayyen.Infrastructure.Repositories
 {
@@ -27,7 +18,7 @@ namespace Zayyen.Infrastructure.Repositories
             var allowedTypes = OutfitRules.AllowedTypes(prod.Type);
             if (allowedTypes.Count == 0) return new List<ResponseSuggestProductDto>();
 
-            // لون القطعة الأساسية (للمطابقة)
+
             string? baseHex = colorId.HasValue
                 ? await _dbContext.ProductImages.AsNoTracking()
                     .Where(i => i.Id == colorId.Value && i.ProductId == productId && !i.IsDeleted)
@@ -35,7 +26,7 @@ namespace Zayyen.Infrastructure.Repositories
                     .FirstOrDefaultAsync()
                 : null;
 
-            // احتياط: إذا الواجهة ما بعتت اللون، أول لون للمنتج
+
             if (baseHex == null)
             {
                 baseHex = await _dbContext.ProductImages.AsNoTracking()
@@ -45,7 +36,7 @@ namespace Zayyen.Infrastructure.Repositories
                     .FirstOrDefaultAsync();
             }
 
-            // المرشحين: الصورة الرئيسية لكل لون، بشرط وجود مقاس متوفر بنفس المنتج واللون
+          
             var raw = await _dbContext.ProductImages.AsNoTracking()
                 .Where(i => i.IsMain && !i.IsDeleted
                     && i.ProductId != productId
@@ -59,7 +50,7 @@ namespace Zayyen.Infrastructure.Repositories
                 .Select(i => new
                 {
                     ColorId = i.Id,
-                    // أول مقاس متوفر لهاللون (ProductVariant)، هو يلي بيرجع كـ ProductVariantId
+                  
                     VariantId = _dbContext.ProductVariants
                         .Where(v => v.ProductId == i.ProductId
                             && v.Color == i.Color
@@ -89,7 +80,7 @@ namespace Zayyen.Infrastructure.Repositories
                 })
                 .ToListAsync();
 
-            // الخانة بتنحسب بالذاكرة (ما بتنترجم لـ SQL)
+          
             var candidates = raw.Select(c => new
             {
                 c.ColorId,
@@ -241,10 +232,10 @@ namespace Zayyen.Infrastructure.Repositories
             return res;
         }
 
-        public async Task<bool> IsProductHasColorAsync(int productId, string color)
+        public async Task<bool> IsProductHasColorAsync(int productId, string color, CancellationToken cancellationToken)
         {
-            var res = await _dbContext.ProductImages.AnyAsync(i => i.ProductId == productId && i.Color == color)
-                || await _dbContext.ProductVariants.AnyAsync(v => v.ProductId == productId && v.Color == color);
+            var res = await _dbContext.ProductImages.AnyAsync(i => i.ProductId == productId && i.Color == color, cancellationToken)
+                || await _dbContext.ProductVariants.AnyAsync(v => v.ProductId == productId && v.Color == color, cancellationToken);
             return res;
         }
     }

@@ -1,5 +1,5 @@
-﻿using Zayyen.Core.DtoHelping.Admin;
-using Zayyen.Core.DtoHelping.ProductInventory;
+﻿using Zayyen.Application.Dto.Admin.Response;
+using Zayyen.Application.Dto.ProductInventory;
 using Zayyen.Core.Entity;
 using Zayyen.Infrastructure.InfrastructureBases;
 namespace Zayyen.Application.Abstacts

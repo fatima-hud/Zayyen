@@ -1,11 +1,8 @@
 ﻿
 using Microsoft.AspNetCore.Identity;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
-using Zayyen.Core.Entity;
 using Zayyen.Core.Entity.Identity;
 using Zayyen.Core.Enums;
-using Zayyen.Database;
 
 namespace Zayyen.Infrastructure.Identity
 {

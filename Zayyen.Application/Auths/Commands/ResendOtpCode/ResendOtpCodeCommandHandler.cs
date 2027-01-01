@@ -26,7 +26,7 @@ namespace Zayyen.Application.Auths.Commands.ResendOtpCode
             if (user == null)
                 return Result.BadRequest("إدخال خاطئ");
 
-            var code = await _emailService.CreateOtp(request.Email);
+            var code = await _emailService.CreateOtp(request.Email,cancellationToken);
 
             if (code == null)
                 return Result.BadRequest("فشل في إرسال تأكيد الإيميل");

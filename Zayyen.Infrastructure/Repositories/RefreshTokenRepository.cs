@@ -1,7 +1,5 @@
 ﻿
 using Zayyen.Core.Entity.Identity;
-using Microsoft.EntityFrameworkCore;
-using Zayyen.Database;
 using Zayyen.Infrastructure.Abstracts;
 using Zayyen.Infrastructure.Repositories;
 
@@ -17,7 +15,7 @@ public class RefreshTokenRepository
         _dbContext = dbContext;
     }
 
-    public async Task<UserRefreshToken?> GetByRefreshTokenAsync(string refreshToken,CancellationToken cancellationToken = default) 
+    public async Task<UserRefreshToken?> GetByRefreshTokenAsync(string refreshToken, CancellationToken cancellationToken = default)
     {
         return await _dbContext.UserRefreshTokens
             .Include(rt => rt.User)
@@ -27,14 +25,14 @@ public class RefreshTokenRepository
             .FirstOrDefaultAsync(cancellationToken);
     }
 
-    public async Task<List<UserRefreshToken>> GetByUserIdAsync( string userId, CancellationToken cancellationToken = default)  
+    public async Task<List<UserRefreshToken>> GetByUserIdAsync(string userId, CancellationToken cancellationToken = default)
     {
         return await _dbContext.UserRefreshTokens
             .Where(rt => rt.UserId == userId)
             .ToListAsync(cancellationToken);
     }
 
-    public async Task<bool> IsRefreshTokenValidAsync(string refreshToken, string userId,CancellationToken cancellationToken = default)
+    public async Task<bool> IsRefreshTokenValidAsync(string refreshToken, string userId, CancellationToken cancellationToken = default)
     {
         var token = await GetByRefreshTokenAsync(
             refreshToken, cancellationToken);
@@ -45,7 +43,7 @@ public class RefreshTokenRepository
             && token.RevokeOn == null;
     }
 
-    public async Task RevokeRefreshTokenAsync(string refreshToken,CancellationToken cancellationToken = default)
+    public async Task RevokeRefreshTokenAsync(string refreshToken, CancellationToken cancellationToken = default)
     {
         var token = await GetByRefreshTokenAsync(
             refreshToken, cancellationToken);
@@ -58,7 +56,7 @@ public class RefreshTokenRepository
         await UpdateAsync(token, cancellationToken);
     }
 
-    public async Task RevokeAllRefreshTokensAsync(string userId,CancellationToken cancellationToken = default)
+    public async Task RevokeAllRefreshTokensAsync(string userId, CancellationToken cancellationToken = default)
     {
         var tokens = await GetByUserIdAsync(
             userId, cancellationToken);
@@ -82,5 +80,5 @@ public class RefreshTokenRepository
             .ExecuteDeleteAsync(cancellationToken);
     }
 
-   
+
 }

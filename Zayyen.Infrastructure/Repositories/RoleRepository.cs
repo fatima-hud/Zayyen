@@ -1,8 +1,5 @@
-﻿using Zayyen.Core.DtoHelping.Roles;
-using Zayyen.Database;
-using Zayyen.Application.Abstacts;
-using Microsoft.AspNetCore.Identity;
-using Microsoft.EntityFrameworkCore;
+﻿using Microsoft.AspNetCore.Identity;
+using Zayyen.Application.Dto.Role.Response;
 
 namespace Zayyen.Infrastructure.Repositories
 {

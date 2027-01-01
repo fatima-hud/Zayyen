@@ -1,4 +1,4 @@
-﻿using Zayyen.Core.DtoHelping.Complaint;
+﻿using Zayyen.Application.Dto.Complaint.Response;
 using Zayyen.Core.Entity;
 using Zayyen.Infrastructure.InfrastructureBases;
 namespace Zayyen.Application.Abstacts

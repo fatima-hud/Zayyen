@@ -8,6 +8,6 @@ namespace Zayyen.Application.Services.DeliveryFees
  {
     public interface IDeliveryFeeService
      {
-        Task <DeliveryFeeResponseDto>EstimateAsync(DeliveryFeeRequestDto dto);
+        Task <DeliveryFeeResponseDto>EstimateAsync(DeliveryFeeRequestDto dto,CancellationToken cancellationToken);
     }
 }

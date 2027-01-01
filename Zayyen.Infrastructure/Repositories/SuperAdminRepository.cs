@@ -1,14 +1,5 @@
-﻿using Zayyen.Core.DtoHelping.SuperAdmin;
+﻿using Zayyen.Application.Dto.SuperAdmin;
 using Zayyen.Core.Enums;
-using Zayyen.Database;
-using Zayyen.Application.Abstacts;
-using Microsoft.EntityFrameworkCore;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
-using Zayyen.Core.Entity;
 
 namespace Zayyen.Infrastructure.Repositories
 {
@@ -30,19 +21,19 @@ namespace Zayyen.Infrastructure.Repositories
         {
             var dto = new DashboardStatsDto();
 
-            // تحديد بداية الفترة ونوع التجميع
+
             var today = DateTime.UtcNow.Date;
             var (fromDate, byMonth) = range switch
             {
                 "7d" => (today.AddDays(-6), false),
                 "12m" => (new DateTime(today.Year, today.Month, 1).AddMonths(-11), true),
-                _ => (today.AddDays(-29), false), // الافتراضي 30 يوم
+                _ => (today.AddDays(-29), false),
             };
 
-            // كل الاستعلامات بتبني على هاد بدل _dbContext.Orders
+           
             var orders = _dbContext.Orders.Where(o => o.CreatedAt >= fromDate);
 
-            // 1) الطلبات حسب الحالة
+          
             var byStatus = await orders
                 .GroupBy(o => o.Status)
                 .Select(g => new { Key = g.Key, Count = g.Count() })
@@ -65,9 +56,9 @@ namespace Zayyen.Infrastructure.Repositories
 
             dto.OrdersByStatus.Add(new OrderStatusCountDto("Returned", returnedAll));
 
-            // 2) توصيل مقابل استلام
+
             var byType = await orders
-                .GroupBy(o => o.IsPickup) // ⚠️ تأكدي من حقل طريقة الاستلام
+                .GroupBy(o => o.IsPickup)
                 .Select(g => new { IsPickup = g.Key, Count = g.Count() })
                 .ToListAsync();
 
@@ -77,11 +68,10 @@ namespace Zayyen.Infrastructure.Repositories
                 new("pickup", byType.FirstOrDefault(x => x.IsPickup)?.Count ?? 0),
             };
 
-            // 3) مبيعات كل متجر (بنود الطلبات المسلّمة ضمن الفترة)
-            // 3) مبيعات كل متجر
+
             var salesRaw = await _dbContext.Orderitems
                 .Where(i => i.Order.Status == enOrderStatus.Delivered
-                    && i.FulfillmentStatus == ItemFulfillmentStatus.Kept // ← جديد
+                    && i.FulfillmentStatus == ItemFulfillmentStatus.Kept 
                     && i.Order.CreatedAt >= fromDate)
                 .GroupBy(i => new { i.Product.StoreId, i.Product.Store.StoreName })
                 .Select(g => new
@@ -97,7 +87,7 @@ namespace Zayyen.Infrastructure.Repositories
                 .Select(x => new StoreSalesDto(x.StoreName, x.Total, x.OrdersCount))
                 .ToList();
 
-            // 4) الطلبات عبر الزمن (يومي أو شهري حسب الفترة)
+         
             if (byMonth)
             {
                 var perMonth = await orders

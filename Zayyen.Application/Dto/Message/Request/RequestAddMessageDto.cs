@@ -1,22 +1,13 @@
-﻿using System;
-using System.Collections.Generic;
-using System.ComponentModel.DataAnnotations;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
+﻿using System.ComponentModel.DataAnnotations;
+
 namespace Zayyen.Application.Dto.Message.Request
- {
+{
     public class RequestAddMessageDto
-     {
+    {
         [Required]
-         public int ComplaintId {
-            get;
-            set;
-        }
+        public int ComplaintId { get; set; }
+
         [Required]
-         public string MessageText {
-            get;
-            set;
-        }
+        public string MessageText { get; set; } = string.Empty;
     }
 }

@@ -4,6 +4,6 @@ namespace Zayyen.Application.Abstacts
 {
     public interface ICartRepository : IGenericRepositoryAsync<Cart>
     {
-        Task<Cart> GetCartByUserIdAsync(string userId);
+        Task<Cart> GetCartByUserIdAsync(string userId,CancellationToken cancellationToken);
     }
 }

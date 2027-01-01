@@ -44,10 +44,7 @@ builder.Services.AddDbContext<ApplicationDbContext>(options =>
     options.UseSqlServer(
         builder.Configuration.GetConnectionString("DefaultConnection"));
 
-#if DEBUG
-    options.EnableSensitiveDataLogging()
-           .LogTo(Console.WriteLine, LogLevel.Information);
-#endif
+
 });
 
 // MediatR + FluentValidation + Pipeline Behavior (تسجيل موحد)
@@ -166,5 +163,18 @@ app.UseAuthorization();
 // Endpoints
 app.MapControllers();
 app.MapHub<ChatHub>("/chatHub");
+app.MapGet("/debug-image", () =>
+{
+    var path = Path.Combine(app.Environment.ContentRootPath,
+        "wwwroot", "uploads", "6f8619c9-a78b-4e0a-8c6f-b2db4ab66715.png");
+
+    return Results.Ok(new
+    {
+        contentRoot = app.Environment.ContentRootPath,
+        webRoot = app.Environment.WebRootPath,
+        path,
+        exists = File.Exists(path)
+    });
+});
 
 app.Run();

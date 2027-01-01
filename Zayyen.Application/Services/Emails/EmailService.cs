@@ -3,7 +3,6 @@ using MailKit;
 using MailKit.Security;
 using Microsoft.Extensions.Options;
 using MimeKit;
-using Zayyen.Application.Dto.Authontication.Request;
 using Zayyen.Core.Helping;
 using SmtpClient = MailKit.Net.Smtp.SmtpClient;
 
@@ -22,7 +21,7 @@ namespace Zayyen.Application.Services.Emails
             _userManager = userManager;
         }
 
-        public async Task<bool> SendEmailAsync(string emailAddress, string subject,string htmlMessage)   
+        public async Task<bool> SendEmailAsync(string emailAddress, string subject, string htmlMessage, CancellationToken cancellationToken)
         {
             try
             {
@@ -58,9 +57,9 @@ namespace Zayyen.Application.Services.Emails
                     _emailSettings.Email,
                     _emailSettings.Password);
 
-                await smtp.SendAsync(email);
+                await smtp.SendAsync(email, cancellationToken);
 
-                await smtp.DisconnectAsync(true);
+                await smtp.DisconnectAsync(true, cancellationToken);
 
                 return true;
             }
@@ -74,11 +73,11 @@ namespace Zayyen.Application.Services.Emails
             }
         }
 
-        public async Task<Result> ConfirmEmailAsync(ConfirmEmailRequest request,CancellationToken cancellationToken)
-            
+        public async Task<Result> ConfirmEmailAsync(ConfirmEmailRequest request, CancellationToken cancellationToken)
+
         {
 
-            var user = await _userRepository.GetActiveUserByEmailAsync(request.Email,cancellationToken);
+            var user = await _userRepository.GetActiveUserByEmailAsync(request.Email, cancellationToken);
 
             if (user == null || user.IsDeleted)
                 return Result.NotFound("مستخدم غير موجود");
@@ -102,7 +101,7 @@ namespace Zayyen.Application.Services.Emails
             return Result.Success();
         }
 
-        public async Task<string?> CreateOtp(string Email)
+        public async Task<string?> CreateOtp(string Email, CancellationToken cancellationToken)
         {
             try
             {
@@ -173,7 +172,8 @@ namespace Zayyen.Application.Services.Emails
                 var res = await SendEmailAsync(
                     Email,
                     "أكد بريدك الإلكتروني",
-                    htmlMessage);
+                    htmlMessage,
+                    cancellationToken);
 
                 Console.WriteLine("AFTER SEND EMAIL");
 
@@ -189,19 +189,19 @@ namespace Zayyen.Application.Services.Emails
             }
         }
 
-        public async Task<Result> ResendOtpCodeAsync( ResendOtpRequest request,CancellationToken cancellationToken=default)
+        public async Task<Result> ResendOtpCodeAsync(ResendOtpRequest request, CancellationToken cancellationToken)
         {
             try
             {
-               
+
 
                 var user = await _userManager.FindByEmailAsync(request.Email);
-                    
+
 
                 if (user == null)
                     return Result.BadRequest("إدخال خاطئ");
 
-                var code = await CreateOtp(request.Email);
+                var code = await CreateOtp(request.Email, cancellationToken);
 
                 if (code == null)
                     return Result.BadRequest("فشل في إرسال تأكيد الإيميل");

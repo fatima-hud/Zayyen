@@ -1,5 +1,5 @@
-﻿using Zayyen.Core.DtoHelping.Admin;
-using Zayyen.Core.DtoHelping.ProductInventory;
+﻿using Zayyen.Application.Dto.Admin.Response;
+using Zayyen.Application.Dto.ProductInventory;
 using Zayyen.Core.Enums;
 namespace Zayyen.Infrastructure.Repositories
 {
@@ -33,7 +33,7 @@ namespace Zayyen.Infrastructure.Repositories
         DateTime startDate,
         DateTime endDate)
         {
-            //1)الصفوفالمباعةفعلاً(طلبمسلّم+قطعةمستلمة)بدونأيتجميعبالـSQL
+       
             var rows = await _dbContext.Orderitems
             .IgnoreQueryFilters()
             .AsNoTracking()
@@ -58,7 +58,7 @@ namespace Zayyen.Infrastructure.Repositories
             if (rows.Count == 0)
                 return new List<ResponseGetOrderDetailesDto>();
             var productIds = rows.Select(r => r.ProductId).Distinct().ToList();
-            //2)صورالألوانلهالمنتجات(الرئيسيةأولاً)
+          
             var images = await _dbContext.ProductImages
             .IgnoreQueryFilters()
             .AsNoTracking()
@@ -80,7 +80,7 @@ namespace Zayyen.Infrastructure.Repositories
             g => g.OrderByDescending(i => i.IsMain)
             .ThenBy(i => i.SortOrder)
             .First().ImageUrl);
-            //3)الكمياتالمتبقيةمنProductVariants
+           
             var variants = await _dbContext.ProductVariants
             .IgnoreQueryFilters()
             .AsNoTracking()
@@ -97,7 +97,7 @@ namespace Zayyen.Infrastructure.Repositories
             var stockLookup = variants
             .GroupBy(v => (v.ProductId, v.Color, v.Size))
             .ToDictionary(g => g.Key, g => g.First().Quantity);
-            //4)التجميعوالحساببالذاكرة
+          
             return rows
             .GroupBy(r => new
             {
@@ -131,7 +131,7 @@ namespace Zayyen.Infrastructure.Repositories
                 query = query.Where(i => i.Order.CreatedAt >= from.Value);
             if (to.HasValue)
                 query = query.Where(i => i.Order.CreatedAt < to.Value.Date.AddDays(1));
-            //شامليوم"إلى"كامل
+          
             return await query
             .OrderByDescending(i => i.Order.CreatedAt)
             .Select(i => new StoreOrderRow
@@ -143,7 +143,7 @@ namespace Zayyen.Infrastructure.Repositories
                 ProductId = i.ProductId,
                 ProductName = i.Product.Name,
                 FulfillmentStatus = i.FulfillmentStatus,
-                //صورةاللونيليانطلب(نفسالمنتجونفساللون)،وإذامافي→صورةالمنتج
+            
                 Image = _dbContext.ProductImages
                 .Where(pi => pi.ProductId == i.ProductId
                  && !pi.IsDeleted

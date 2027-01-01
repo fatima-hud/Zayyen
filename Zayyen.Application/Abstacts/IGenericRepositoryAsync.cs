@@ -5,7 +5,7 @@ namespace Zayyen.Infrastructure.InfrastructureBases
      {
         IQueryable <T > GetTableNoTracking();
         IQueryable <T > GetTableAsTracking();
-        Task <T ? > GetByIdAsync(int id);
+        Task <T ? > GetByIdAsync(int id,CancellationToken cancellationToken);
         Task DeleteRangeAsync(ICollection <T > entities,CancellationToken cancellationToken);
         Task AddAsync(T entity,CancellationToken cancellationToken);
         Task AddRangeAsync(ICollection <T > entities,CancellationToken cancellationToken);

@@ -91,10 +91,10 @@ namespace Zayyen.Controllers
 
         }
         [HttpPost]
-        public async Task<ApiResult> ResetPassword([FromBody] ResetPasswordCommand request)
+        public async Task<ApiResult> ResetPassword([FromBody] ResetPasswordCommand request,CancellationToken cancellationToken)
         {
 
-            var res = await mediator.Send(request);
+            var res = await mediator.Send(request,cancellationToken);
             return res.IsSuccess ? ApiResult.Ok() : this.ToApiResult(res);
 
 

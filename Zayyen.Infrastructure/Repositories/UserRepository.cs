@@ -1,5 +1,5 @@
-﻿using Zayyen.Core.DtoHelping;
-using Zayyen.Core.DtoHelping.Roles;
+﻿using Zayyen.Application.Dto.Role.Response;
+using Zayyen.Application.Dto.User;
 using Zayyen.Core.Entity.Identity;
 using Zayyen.Core.Enums;
 
@@ -98,12 +98,12 @@ namespace Zayyen.Infrastructure.Repositories
             return res;
         }
 
-        public async Task<User?> GetActiveUserByEmailAsync(string email,CancellationToken cancellationToken)
+        public async Task<User?> GetActiveUserByEmailAsync(string email, CancellationToken cancellationToken)
         {
             var res = await _dbContext.Users
                 .FirstOrDefaultAsync(e =>
                     e.Email == email &&
-                    !e.IsDeleted,cancellationToken);
+                    !e.IsDeleted, cancellationToken);
             return res;
         }
 
@@ -114,24 +114,24 @@ namespace Zayyen.Infrastructure.Repositories
             return res;
         }
 
-        public async Task<bool> PhoneNumberHasFoundAsync(string phoneNumber,CancellationToken cancellationToken)
+        public async Task<bool> PhoneNumberHasFoundAsync(string phoneNumber, CancellationToken cancellationToken)
         {
             var user = await _dbContext.Users
-                .FirstOrDefaultAsync(e => e.PhoneNumber == phoneNumber && !e.IsDeleted ,cancellationToken);
+                .FirstOrDefaultAsync(e => e.PhoneNumber == phoneNumber && !e.IsDeleted, cancellationToken);
             if (user != null) return true;
             return false;
         }
 
-        public async Task<User?> GetActiveUserByUserNameAsync(string userName,CancellationToken cancellationToken)
+        public async Task<User?> GetActiveUserByUserNameAsync(string userName, CancellationToken cancellationToken)
         {
             var res = await _dbContext.Users
                 .FirstOrDefaultAsync(e =>
                     e.UserName == userName &&
-                    !e.IsDeleted ,cancellationToken);
+                    !e.IsDeleted, cancellationToken);
             return res;
         }
 
-        public async Task<bool> AddCodeAsync(string userId, string code,CancellationToken cancellationToken)
+        public async Task<bool> AddCodeAsync(string userId, string code, CancellationToken cancellationToken)
         {
             var user = await _dbContext.Users.FindAsync(userId);
             if (user == null)

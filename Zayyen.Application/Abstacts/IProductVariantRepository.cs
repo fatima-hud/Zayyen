@@ -1,4 +1,4 @@
-﻿using Zayyen.Core.DtoHelping.ClothingItem.Response;
+﻿using Zayyen.Application.Dto.ClothingItem.Response;
 using Zayyen.Core.Entity;
 using Zayyen.Core.Enums;
 using Zayyen.Infrastructure.InfrastructureBases;
@@ -10,8 +10,8 @@ namespace Zayyen.Application.Abstacts
         Task<ProductVariant?> GetProductSizeByProductColorAndSizeAsync(int productId, string colorHex, enSize? size);
         Task<List<ResponseSuggestProductDto>> GetAllSuggestClothingItemsByProductId(
         int productId, string? colorHex, int perSlot = 4);
-        Task<List<ResponseGetAllColorDto>> GetAllColorByProduct(int productId);
-        Task<List<ResponseGetAllSizeDto>> GetAllSizeByProduct(int productId);
+        Task<List<ResponseGetAllColorDto>> GetAllColorByProduct(int productId,CancellationToken cancellationToken);
+        Task<List<ResponseGetAllSizeDto>> GetAllSizeByProduct(int productId,CancellationToken cancellationToken);
         Task<bool> IsProductColorHasSizeAsync(int productId, enSize size, string Color);
         Task<List<ProductVariant>> GetAllClothingItemByProductAsync(int productId);
         Task<List<ResponseGetAllSizeDto>> GetAllSizeByProductColor(int productId, string colorHex);

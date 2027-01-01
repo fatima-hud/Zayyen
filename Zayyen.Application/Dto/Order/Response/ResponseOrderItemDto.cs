@@ -1,64 +1,31 @@
-﻿using Zayyen.Core.Enums;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
-namespace Zayyen.Application.Dto.Order.Response
- {
+﻿namespace Zayyen.Application.Dto.Order.Response
+{
     public class ResponseOrderItemDto
-     {
-        public int Id {
-            get;
-            set;
-        }
-        public int OrderId {
-            get;
-            set;
-        }
-        public string UserId {
-            get;
-            set;
-        }
-        public int ProductId {
-            get;
-            set;
-        }
-        public int Quantity {
-            get;
-            set;
-        }
-        public enSize ?Size {
-            get;
-            set;
-        }
-        public string Color {
-            get;
-            set;
-        }
-        public string ColorHex {
-            get;
-            set;
-        }
-        public decimal Price {
-            get;
-            set;
-        }
-        public string Image {
-            get;
-            set;
-        }
-        public int StoreId {
-            get;
-            set;
-        }
-        public string StoreName {
-            get;
-            set;
-        }
-        public ItemFulfillmentStatus FulfillmentStatus {
-            get;
-            set;
-        }
+    {
+        public int Id { get; set; }
+
+        public int OrderId { get; set; }
+
+        public string UserId { get; set; } = string.Empty;
+
+        public int ProductId { get; set; }
+
+        public int Quantity { get; set; }
+
+        public enSize? Size { get; set; }
+
+        public string Color { get; set; } = string.Empty;
+
+        public string ColorHex { get; set; } = string.Empty;
+
+        public decimal Price { get; set; }
+
+        public string Image { get; set; } = string.Empty;
+
+        public int StoreId { get; set; }
+
+        public string StoreName { get; set; } = string.Empty;
+
+        public ItemFulfillmentStatus FulfillmentStatus { get; set; }
     }
 }

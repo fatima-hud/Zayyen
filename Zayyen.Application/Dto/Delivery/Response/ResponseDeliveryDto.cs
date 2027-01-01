@@ -1,6 +1,4 @@
-﻿using Zayyen.Core.Enums;
-
-namespace Zayyen.Application.Dto.Delivery.Response
+﻿namespace Zayyen.Application.Dto.Delivery.Response
 {
     public class ResponseDeliveryDto
     {

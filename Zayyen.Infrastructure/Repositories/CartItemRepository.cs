@@ -7,14 +7,14 @@ namespace Zayyen.Infrastructure.Repositories
         public CartItemRepository(ApplicationDbContext dbContext) : base(dbContext)
         {
         }
-        //اسمالبارامترنفسه(productSizeId)حتىماينكسرالـinterface،
-        //بسالقيمةهلقهيIdالـProductVariant
-        public async Task<CartItem> GetExistingItemAsync(int cartId, int productVariantId)
+      
+        public async Task<CartItem> GetExistingItemAsync(int cartId, int productVariantId,CancellationToken cancellationToken)
         {
-            return await _dbContext.CartItems
-            .FirstOrDefaultAsync(e => e.ProductVariantId == productVariantId && e.CartId == cartId);
+           var res= await _dbContext.CartItems
+            .FirstOrDefaultAsync(e => e.ProductVariantId == productVariantId && e.CartId == cartId,cancellationToken);
+            return res;
         }
-        public async Task<List<ResponseGetCartItemDto>> GetCartItemsByCartIdAsync(int cartId)
+        public async Task<List<ResponseGetCartItemDto>> GetCartItemsByCartIdAsync(int cartId,CancellationToken cancellationToken)
         {
             var now = DateTime.UtcNow;
             return await _dbContext.CartItems
@@ -23,7 +23,7 @@ namespace Zayyen.Infrastructure.Repositories
             .Select(e => new ResponseGetCartItemDto
             {
                 CartItemId = e.Id,
-                //نفساسمالحقلالقديمعشانالواجهةماتنكسر،قيمتهIdالـVariant
+            
                 ProductVariantId = e.ProductVariantId,
                 ProductId = e.ProductVariant.ProductId,
                 Color = e.ProductVariant.Color,
@@ -43,7 +43,7 @@ namespace Zayyen.Infrastructure.Repositories
                  : e.ProductVariant.Product.Price,
                 StoreId = e.ProductVariant.Product.StoreId,
                 StoreName = e.ProductVariant.Product.Store.StoreName,
-                //صورةنفسلونالقطعة(الرئيسيةأولاً)،وإذامافي→صورةالمنتجالأساسية
+               
                 ProductImage =
                 e.ProductVariant.Product.ProductImages
                 .Where(i => !i.IsDeleted && i.Color == e.ProductVariant.Color)
@@ -54,9 +54,9 @@ namespace Zayyen.Infrastructure.Repositories
                  ?? e.ProductVariant.Product.Image
             }
             )
-            .ToListAsync();
+            .ToListAsync(cancellationToken);
         }
-        public async Task<decimal> GetTotalPriceAsync(int cartId)
+        public async Task<decimal> GetTotalPriceAsync(int cartId,CancellationToken cancellationToken)
         {
             var now = DateTime.UtcNow;
             return await _dbContext.CartItems
@@ -73,22 +73,22 @@ namespace Zayyen.Infrastructure.Repositories
              ? (e.ProductVariant.Product.Price
              - (e.ProductVariant.Product.Price
              * e.ProductVariant.Product.DiscountPercentage.Value / 100m)) * e.Quantity
-             : e.ProductVariant.Product.Price * e.Quantity
+             : e.ProductVariant.Product.Price * e.Quantity,cancellationToken
             );
         }
-        public async Task<List<CartItem>> GetItemsByListIdsAsync(int cartId, List<int> itemsIds)
+        public async Task<List<CartItem>> GetItemsByListIdsAsync(int cartId, List<int> itemsIds,CancellationToken cancellationToken)
         {
             return await _dbContext.CartItems
             .Where(e => e.CartId == cartId && itemsIds.Contains(e.Id))
-            .ToListAsync();
+            .ToListAsync(cancellationToken);
         }
-        public async Task<List<IGrouping<int, CartItem>>> GroupingItemsForStoresAsync(int cartId)
+        public async Task<List<IGrouping<int, CartItem>>> GroupingItemsForStoresAsync(int cartId,CancellationToken cancellationToken)
         {
             return await _dbContext.CartItems
             .Where(e => e.CartId == cartId)
             .Include(x => x.ProductVariant).ThenInclude(x => x.Product)
             .GroupBy(x => x.ProductVariant.Product.StoreId)
-            .ToListAsync();
+            .ToListAsync(cancellationToken);
         }
     }
 }

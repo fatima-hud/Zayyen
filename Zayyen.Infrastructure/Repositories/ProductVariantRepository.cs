@@ -1,14 +1,6 @@
-﻿using Microsoft.EntityFrameworkCore;
-using System;
-using System.Collections.Generic;
-using System.Text;
-using Zayyen.Application.Abstacts;
-using Zayyen.Core;
-using Zayyen.Core.DtoHelping.ClothingItem.Response;
-using Zayyen.Core.Entity;
+﻿using Zayyen.Application.Dto.ClothingItem.Response;
 using Zayyen.Core.Enums;
 using Zayyen.Core.Helping;
-using Zayyen.Database;
 
 namespace Zayyen.Infrastructure.Repositories
 {
@@ -434,7 +426,7 @@ namespace Zayyen.Infrastructure.Repositories
         // ------------------------------------------------------------------
         // ألوان المنتج. Id = Id الصورة الرئيسية للون (من ProductImages)، والواجهة بتبعته كـ colorId للإطلالة
         // ⚠️ لازم ResponseGetAllColorDto فيه الخاصيتين: int Id و string Image (ضيفيهم إذا ناقصين)
-        public async Task<List<ResponseGetAllColorDto>> GetAllColorByProduct(int productId)
+        public async Task<List<ResponseGetAllColorDto>> GetAllColorByProduct(int productId, CancellationToken cancellationToken)
         {
             var colors = await _dbContext.ProductVariants.AsNoTracking()
                 .Where(v => v.ProductId == productId && !v.IsDeleted)
@@ -479,7 +471,7 @@ namespace Zayyen.Infrastructure.Repositories
         }
 
         // كل مقاسات المنتج (صف لكل لون + مقاس). ProductSizeId = Id الـ Variant
-        public async Task<List<ResponseGetAllSizeDto>> GetAllSizeByProduct(int productId)
+        public async Task<List<ResponseGetAllSizeDto>> GetAllSizeByProduct(int productId, CancellationToken cancellationToken)
         {
             var res = await _dbContext.ProductVariants.AsNoTracking()
                 .Where(v => v.ProductId == productId && !v.IsDeleted && v.Size != null)

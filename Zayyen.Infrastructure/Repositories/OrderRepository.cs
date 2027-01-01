@@ -14,7 +14,7 @@ namespace Zayyen.Infrastructure.Repositories
             var query = _dbContext.Orders
             .AsNoTracking()
             .Include(o => o.User)
-            .Include(o => o.Driver) //←جديد
+            .Include(o => o.Driver) 
             .Where(e => e.Status == orderStatus);
             if (isPickup.HasValue)
                 query = query.Where(e => e.IsPickup == isPickup.Value);
@@ -35,7 +35,7 @@ namespace Zayyen.Infrastructure.Repositories
             if (!isSuperAdmin)
             {
                 query = isDriver
-                 ? query.Where(o => o.DriverId == userId) //⚠️عدّلياسمالحقلحسبمشروعك
+                 ? query.Where(o => o.DriverId == userId) 
                  : query.Where(o => o.UserId == userId);
             }
             var order = await query.Select(o => new
@@ -54,7 +54,7 @@ namespace Zayyen.Infrastructure.Repositories
             }
             ).FirstOrDefaultAsync();
             if (order == null) return null;
-            //المتاجرالموجودةبالطلب(كلمتجر=محطة)،عبرProductId
+         
             var stops = await (
             from i in _dbContext.Orderitems.AsNoTracking()
             where i.OrderId == orderId
@@ -76,12 +76,12 @@ namespace Zayyen.Infrastructure.Repositories
             return new ResponseOrderTrackingDto
             {
                 OrderId = order.Id,
-                Status = order.Status.ToString(),  //التحويلبالذاكرة(أضمنمنداخلالاستعلام)
+                Status = order.Status.ToString(),  
                 IsPickup = order.IsPickup,
                 CreatedAt = order.CreatedAt,
                 DeliveredAt = order.DeliveredAt,
                 DeliveryFee = order.DeliveryFee,
-                Address = order.Address,  //مشفّر،بيتفكبالـService
+                Address = order.Address, 
                 CustomerLatitude = order.Latitude,
                 CustomerLongitude = order.Longitude,
                 DriverLatitude = order.DriverLatitude,
@@ -90,13 +90,13 @@ namespace Zayyen.Infrastructure.Repositories
             }
             ;
         }
-        //يحدّثالموقعفقطإذاالطلبمسندلهالسائقوبحالةOutOfDelivery
+      
         public async Task<bool> UpdateDriverLocationAsync(string driverId, int orderId, double lat, double lng)
         {
             var rows = await _dbContext.Orders
             .Where(o => o.Id == orderId
              && o.DriverId == driverId
-             && o.Status == enOrderStatus.OutOfDelivery) //⚠️اسمالـenumعندك
+             && o.Status == enOrderStatus.OutOfDelivery)
             .ExecuteUpdateAsync(s => s
             .SetProperty(o => o.DriverLatitude, lat)
             .SetProperty(o => o.DriverLongitude, lng)

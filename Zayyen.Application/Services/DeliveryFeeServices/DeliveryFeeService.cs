@@ -20,7 +20,7 @@ namespace Zayyen.Application.Services.DeliveryFeeServices
             _settings = settings;
         }
 
-        public async Task<Result<DeliveryFeeResponseDto>> EstimateAsync(DeliveryFeeRequestDto dto)
+        public async Task<Result<DeliveryFeeResponseDto>> EstimateAsync(DeliveryFeeRequestDto dto,CancellationToken cancellationToken)
         {
             if (dto == null || dto.StoreIds == null || !dto.StoreIds.Any())
                 return Result<DeliveryFeeResponseDto>.BadRequest("السلة فاضية");

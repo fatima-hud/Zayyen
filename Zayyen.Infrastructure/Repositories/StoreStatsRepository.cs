@@ -1,8 +1,5 @@
-﻿using Zayyen.Core.DtoHelping.Admin.Response;
+﻿using Zayyen.Application.Dto.Admin.Response;
 using Zayyen.Core.Enums;
-using Zayyen.Database;
-using Zayyen.Application.Abstacts;
-using Microsoft.EntityFrameworkCore;
 
 namespace Zayyen.Infrastructure.Repositories
 {
@@ -17,8 +14,7 @@ namespace Zayyen.Infrastructure.Repositories
 
         public async Task<ResponseStoreStatsDto> GetStoreStatsAsync(int storeId, int days = 30)
         {
-            // كل عناصر الطلبات يلي منتجها تابع للمتجر (مع حالة الطلب وتواريخه).
-            // IgnoreQueryFilters: عشان الطلبات القديمة تنحسب حتى لو المنتج انحذف منطقياً.
+          
             var rows = await (
                 from i in _dbContext.Orderitems.IgnoreQueryFilters().AsNoTracking()
                 join o in _dbContext.Orders.IgnoreQueryFilters().AsNoTracking() on i.OrderId equals o.Id
@@ -38,10 +34,10 @@ namespace Zayyen.Infrastructure.Repositories
                 }
             ).ToListAsync();
 
-            // المباع فعلاً: طلب مسلّم + قطعة استلمتها الزبونة (المرتجع ما بينحسب)
+          
             var delivered = rows
                 .Where(r => r.Status == enOrderStatus.Delivered
-                    && r.FulfillmentStatus == ItemFulfillmentStatus.Kept) // ← جديد
+                    && r.FulfillmentStatus == ItemFulfillmentStatus.Kept) 
                 .ToList();
 
             var totalSales = delivered.Sum(r => r.Price * r.Quantity);
@@ -51,7 +47,7 @@ namespace Zayyen.Infrastructure.Repositories
                 .Where(r => r.Status == enOrderStatus.Processing)
                 .Select(r => r.OrderId).Distinct().Count();
 
-            // المبيعات يوم بيوم (آخر N يوم) حسب تاريخ التسليم
+          
             var startDay = DateTime.UtcNow.Date.AddDays(-(days - 1));
             var salesPerDay = Enumerable.Range(0, days)
                 .Select(d => startDay.AddDays(d))
@@ -87,7 +83,7 @@ namespace Zayyen.Infrastructure.Repositories
                 Count = returnedOrderIds.Count
             });
 
-            // أكتر 5 منتجات مبيعاً (حسب عدد القطع المستلمة)
+          
             var topProducts = delivered
                 .GroupBy(r => new
                 {

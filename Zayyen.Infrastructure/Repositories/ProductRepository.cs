@@ -1,7 +1,7 @@
 ﻿using Microsoft.EntityFrameworkCore;
 using Zayyen.Application.Abstacts;
+using Zayyen.Application.Dto.Admin.Response;
 using Zayyen.Application.Dto.Product.Response;
-using Zayyen.Core.DtoHelping.Admin.Response;
 using Zayyen.Core.Entity;
 using Zayyen.Core.Enums;
 using Zayyen.Database;
@@ -31,13 +31,13 @@ namespace Zayyen.Infrastructure.Repositories
             string? Color,
             enSize? Size,
             decimal? minPrice,
-            decimal? maxPrice)
+            decimal? maxPrice,
+            CancellationToken cancellationToken)
         {
             var now = DateTime.UtcNow;
             IQueryable<Product> query = _dbContext.Products
                 .Include(p => p.ProductVariants);
-            // ← كان ProductColors → ProductSizes
-            // Type
+         
             if (Type.HasValue)
                 query = query.Where(p => p.Type == Type.Value);
             // Color
@@ -102,55 +102,12 @@ namespace Zayyen.Infrastructure.Repositories
                             .Select(i => i.ImageUrl)
                             .FirstOrDefault() ?? p.Image
                 })
-                .ToListAsync();
+                .ToListAsync(cancellationToken);
 
             return products;
         }
 
-        public async Task<List<Product>> SearchAsync(string query)
-        {
-            var terms = query
-                .ToLower()
-                .Split(' ', StringSplitOptions.RemoveEmptyEntries);
-            IQueryable<Product> products = _dbContext.Products
-                .Include(e => e.ProductVariants) // ← كان ProductColors → ProductSizes
-                .Include(e => e.ProductImages);
-            // ← للصورة حسب اللون بالـ Service
-            // النوع
-            var parsedType = terms
-                .FirstOrDefault(t => Enum.TryParse<enType>(t, true, out _));
-            if (parsedType != null)
-            {
-                Enum.TryParse(parsedType, true, out enType type);
-                products = products.Where(p => p.Type == type);
-            }
-            // القياس
-            var parsedSize = terms
-                .FirstOrDefault(t => Enum.TryParse<enSize>(t, true, out _));
-            if (parsedSize != null)
-            {
-                Enum.TryParse(parsedSize, true, out enSize size);
-                products = products.Where(p =>
-                    p.ProductVariants.Any(v => !v.IsDeleted && v.Size == size));
-            }
-            // اللون
-            var colors = terms.Where(t =>
-                !Enum.TryParse<enType>(t, true, out _) &&
-                !Enum.TryParse<enSize>(t, true, out _));
-            foreach (var color in colors)
-            {
-                var c0 = color;
-                products = products.Where(p =>
-                    p.ProductVariants.Any(v => v.Color.ToLower().Contains(c0))
-                    || p.Name.ToLower().Contains(c0)
-                    || p.Description.ToLower().Contains(c0));
-            }
-
-            return await products.ToListAsync();
-        }
-
-        // ⚠️ تغيّر التوقيع: ما عاد في ProductColorId. هلق المنتج + اللون + المقاس
-        // (حدّثي الـ interface وأي مكان بينادي عليها)
+   
         public async Task<bool> IsProductHasSizeAsync(int productId, string color, enSize size)
         {
             return await _dbContext.ProductVariants.AnyAsync(v =>
@@ -168,12 +125,12 @@ namespace Zayyen.Infrastructure.Repositories
                 v.Color.ToLower() == Color.ToLower());
         }
 
-        public async Task<double> GetRatingAsync(int productId)
+        public async Task<double> GetRatingAsync(int productId,CancellationToken cancellationToken)
         {
             var ratings = await _dbContext.Ratings
                 .Where(e => e.ProductId == productId && e.RatingValue.HasValue)
                 .Select(e => e.RatingValue.Value)
-                .ToListAsync();
+                .ToListAsync(cancellationToken);
             if (ratings.Count == 0)
                 return 0;
             return ratings.Average();
@@ -194,32 +151,40 @@ namespace Zayyen.Infrastructure.Repositories
             return res;
         }
 
-        public async Task<List<Product>> GetAllDiscountProductsByStoreAsync(int storeId)
+        public async Task<List<Product>> GetAllDiscountProductsByStoreAsync(int storeId, CancellationToken cancellationToken)
         {
             var dayDate = DateTime.UtcNow;
             var res = await _dbContext.Products
                 .Where(e => e.StoreId == storeId && e.DiscountPercentage > 0 && e.DiscountStartDate <= dayDate && e.DiscountEndDate > dayDate)
-                .ToListAsync();
+                .ToListAsync(cancellationToken);
             return res;
         }
 
-        public async Task<List<Product>> GetAllDiscountProductsByAllStoresAsync()
+        public async Task<List<Product>> GetAllDiscountProductsAsync(CancellationToken cancellationToken)
         {
             var dayDate = DateTime.UtcNow;
             var res = await _dbContext.Products
                 .Include(p => p.Store)
                 .Where(e => e.DiscountPercentage > 0 && e.DiscountStartDate <= dayDate && e.DiscountEndDate > dayDate)
-                .ToListAsync();
+                .ToListAsync(cancellationToken);
             return res;
         }
 
-        public async Task<ResponseProductDashboardDto> GetProductDashboardsAsync(int storeId, int pageNumber, int pageSize)
+        public async Task<ResponseProductDashboardDto> GetProductDashboardsAsync(
+     int storeId,
+     int pageNumber,
+     int pageSize)
         {
             var now = DateTime.UtcNow;
-            var productsCount = await _dbContext.Products.AsNoTracking().Where(p => p.StoreId == storeId).CountAsync();
 
-            // 1) نجيب المنتجات مع الـ variants كقائمة مسطحة (EF ما بيترجم GroupBy متداخل بشكل مضمون)
-            var rows = await _dbContext.Products.AsNoTracking()
+            var productsCount = await _dbContext.Products
+                .AsNoTracking()
+                .Where(p => p.StoreId == storeId)
+                .CountAsync();
+
+            // 1. جلب المنتجات مع الـ Variants
+            var rows = await _dbContext.Products
+                .AsNoTracking()
                 .Where(p => p.StoreId == storeId)
                 .OrderByDescending(p => p.Id)
                 .Skip(pageSize * (pageNumber - 1))
@@ -234,6 +199,7 @@ namespace Zayyen.Infrastructure.Repositories
                     p.DiscountPercentage,
                     p.DiscountStartDate,
                     p.DiscountEndDate,
+
                     PriceAfterDiscount =
                         p.DiscountPercentage.HasValue &&
                         p.DiscountPercentage.Value > 0 &&
@@ -241,13 +207,16 @@ namespace Zayyen.Infrastructure.Repositories
                         p.DiscountEndDate >= now
                             ? p.Price - (p.Price * p.DiscountPercentage.Value / 100m)
                             : p.Price,
+
                     RatingValue =
                         p.Ratings.Any(r => r.RatingValue.HasValue)
                             ? p.Ratings
                                 .Where(r => r.RatingValue.HasValue)
                                 .Average(r => r.RatingValue!.Value)
                             : 0,
+
                     p.Image,
+
                     Variants = p.ProductVariants
                         .Where(v => !v.IsDeleted)
                         .Select(v => new
@@ -259,18 +228,30 @@ namespace Zayyen.Infrastructure.Repositories
                             v.Quantity
                         })
                         .ToList(),
+
                     SoldCount = p.OrderItems
-                        .Where(o => o.Order.Status == enOrderStatus.Delivered && o.FulfillmentStatus == ItemFulfillmentStatus.Kept)
+                        .Where(o =>
+                            o.Order.Status == enOrderStatus.Delivered &&
+                            o.FulfillmentStatus == ItemFulfillmentStatus.Kept)
                         .Sum(o => o.Quantity),
+
                     SoldTotalPrice = p.OrderItems
-                        .Where(o => o.Order.Status == enOrderStatus.Delivered && o.FulfillmentStatus == ItemFulfillmentStatus.Kept)
-                        .Sum(o => o.Price * o.Quantity),
+                        .Where(o =>
+                            o.Order.Status == enOrderStatus.Delivered &&
+                            o.FulfillmentStatus == ItemFulfillmentStatus.Kept)
+                        .Sum(o => o.Price * o.Quantity)
                 })
                 .ToListAsync();
 
-            // 2) بالذاكرة: نجمّع الـ variants حسب اللون (لون واحد ← عدة مقاسات)
-            var mainImageIds = await _dbContext.ProductImages.AsNoTracking()
-                .Where(i => rows.Select(r => r.Id).Contains(i.ProductId) && !i.IsDeleted && i.IsMain)
+            // 2. جلب الصور الرئيسية
+            var productIds = rows.Select(r => r.Id).ToList();
+
+            var mainImageIds = await _dbContext.ProductImages
+                .AsNoTracking()
+                .Where(i =>
+                    productIds.Contains(i.ProductId) &&
+                    !i.IsDeleted &&
+                    i.IsMain)
                 .Select(i => new
                 {
                     i.Id,
@@ -279,7 +260,7 @@ namespace Zayyen.Infrastructure.Repositories
                 })
                 .ToListAsync();
 
-            // وبالتجميع: ProductColorId = mainImageIds.FirstOrDefault(m => m.ProductId == r.Id && m.Color == g.Key.Color)?.Id ?? g.Min(v => v.Id)
+            // 3. تجميع الـ Variants حسب اللون
             var products = rows.Select(r => new ResponseGetProductsByAdminDto
             {
                 Id = r.Id,
@@ -293,6 +274,7 @@ namespace Zayyen.Infrastructure.Repositories
                 PriceAfterDiscount = r.PriceAfterDiscount,
                 RatingValue = r.RatingValue,
                 Image = r.Image,
+
                 Colors = r.Variants
                     .GroupBy(v => new
                     {
@@ -301,22 +283,30 @@ namespace Zayyen.Infrastructure.Repositories
                     })
                     .Select(g => new ResponseGetAllColorByAdminDto
                     {
-                        // ما عاد في جدول ProductColor: نستخدم أصغر Id من الـ variants كمعرّف تقريبي للّون
-                        ProductColorId = mainImageIds.FirstOrDefault(m => m.ProductId == r.Id && m.Color == g.Key.Color)?.Id ?? g.Min(v => v.Id),
+                        ProductImageId = mainImageIds
+                            .FirstOrDefault(m =>
+                                m.ProductId == r.Id &&
+                                m.Color != null &&
+                                m.Color.Trim().ToLower() == g.Key.Color)?.Id
+                            ?? g.Min(v => v.Id),
+
                         Color = g.First().Color,
                         ColorHexCode = g.Key.ColorHexCode,
+
                         Sizes = g.Select(v => new ResponseGetAllSizeByAdminDto
                         {
-                            ProductVariantId = v.Id, // = Id الـ ProductVariant
+                            ProductVariantId = v.Id,
                             Size = v.Size,
                             IsFoundProduct = v.Quantity > 0,
-                            Quantity = v.Quantity,
-                        }).ToList(),
+                            Quantity = v.Quantity
+                        }).ToList()
                     })
                     .ToList(),
+
                 SoldCount = r.SoldCount,
                 SoldTotalPrice = r.SoldTotalPrice,
                 TotalStock = r.Variants.Sum(v => v.Quantity)
+
             }).ToList();
 
             return new ResponseProductDashboardDto
@@ -365,34 +355,20 @@ namespace Zayyen.Infrastructure.Repositories
             };
         }
 
-        // ---- Interface ----
-        // Task<List<ResponseGetDiscountProductDto>> SearchAdvancedAsync(
-        //     string? keyword, enType? type, string? color, enSize? size,
-        //     decimal? minPrice, decimal? maxPrice);
-        // Task<List<string>> GetDistinctColorsAsync();
-        // Task<bool> IsProductHasSizeAsync(int productId, string color, enSize size); // ← تغيّر
-        public async Task<List<ResponseGetDiscountProductDto>> SearchAdvancedAsync(
-            string? keyword,
-            enType? type,
-            string? color,
-            enSize? size,
-            decimal? minPrice,
-            decimal? maxPrice)
+      
+        public async Task<List<ResponseGetDiscountProductDto>> SearchAdvancedAsync(string? keyword, enType? type, string? color, enSize? size, decimal? minPrice, decimal? maxPrice, CancellationToken cancellationToken)
+
         {
             var now = DateTime.UtcNow;
-            // الألوان المختارة بالفلتر (ممكن أكتر من صيغة مفصولة بفاصلة: أبيض,ابيض)
             var colors = (color ?? "")
                 .Split(',', StringSplitOptions.RemoveEmptyEntries)
                 .ToList();
-            // كلمات البحث
             var terms = (keyword ?? "")
                 .Trim()
                 .ToLower()
                 .Split(' ', StringSplitOptions.RemoveEmptyEntries)
                 .ToList();
-
             IQueryable<Product> query = _dbContext.Products.AsNoTracking();
-            // كلمة البحث: كل كلمة لازم تتطابق مع الاسم أو الوصف أو اللون
             foreach (var term in terms)
             {
                 var t = term;
@@ -407,18 +383,18 @@ namespace Zayyen.Infrastructure.Repositories
                     p.ProductVariants.Any(v => !v.IsDeleted && v.Color.ToLower().Contains(t)));
             }
 
-            // النوع
+           
             if (type.HasValue)
                 query = query.Where(p => p.Type == type.Value);
-            // اللون
+           
             if (colors.Count > 0)
                 query = query.Where(p =>
                     p.ProductVariants.Any(v => !v.IsDeleted && colors.Contains(v.Color)));
-            // المقاس
+            
             if (size.HasValue)
                 query = query.Where(p =>
                     p.ProductVariants.Any(v => !v.IsDeleted && v.Size == size.Value));
-            // أقل سعر (بعد الخصم إذا كان الخصم فعّال)
+           
             if (minPrice.HasValue)
             {
                 query = query.Where(p =>
@@ -431,7 +407,7 @@ namespace Zayyen.Infrastructure.Repositories
                             : p.Price
                     ) >= minPrice.Value);
             }
-            // أعلى سعر (بعد الخصم إذا كان الخصم فعّال)
+           
             if (maxPrice.HasValue)
             {
                 query = query.Where(p =>
@@ -444,8 +420,6 @@ namespace Zayyen.Infrastructure.Repositories
                             : p.Price
                     ) <= maxPrice.Value);
             }
-
-            // نجيب المنتجات مع صور ألوانها (الرئيسية أولاً)، وبنختار الصورة بالذاكرة
             var rows = await query
                 .OrderByDescending(p => p.Id)
                 .Select(p => new
@@ -476,12 +450,7 @@ namespace Zayyen.Infrastructure.Repositories
                         })
                         .ToList()
                 })
-                .ToListAsync();
-
-            // اختيار الصورة المناسبة:
-            // 1) صورة اللون المختار بالفلتر
-            // 2) صورة اللون اللي يطابق كلمة البحث
-            // 3) صورة المنتج الأساسية
+                .ToListAsync(cancellationToken);
             string PickImage(string? mainImage, IEnumerable<(string? Color, string? Image)> variants)
             {
                 var withImage = variants
@@ -520,9 +489,7 @@ namespace Zayyen.Infrastructure.Repositories
                 })
                 .ToList();
         }
-
-        // الألوان الموجودة فعلياً بالداتا (من ProductVariants)
-        public async Task<List<string>> GetDistinctColorsAsync()
+        public async Task<List<string>> GetDistinctColorsAsync(CancellationToken cancellationToken)
         {
             return await _dbContext.Set<ProductVariant>()
                 .AsNoTracking()
@@ -530,7 +497,7 @@ namespace Zayyen.Infrastructure.Repositories
                 .Select(v => v.Color)
                 .Distinct()
                 .OrderBy(c => c)
-                .ToListAsync();
+                .ToListAsync(cancellationToken);
         }
 
         public async Task<Product> GetProductWithStoreAsync(int productId)

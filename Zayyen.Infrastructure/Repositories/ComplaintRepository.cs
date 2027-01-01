@@ -1,4 +1,5 @@
-﻿using Zayyen.Core.DtoHelping.Complaint;
+﻿using Zayyen.Application.Dto.Complaint.Response;
+
 namespace Zayyen.Infrastructure.Repositories
 {
     public class ComplaintRepository : GenericRepositoryAsync<Complaint>, IComplaintRepository

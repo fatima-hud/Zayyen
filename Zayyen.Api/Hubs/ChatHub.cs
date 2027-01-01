@@ -1,174 +1,142 @@
-﻿using Microsoft.AspNetCore.Authorization;
+﻿using MediatR;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.SignalR;
 using System.Security.Claims;
 using Zayyen.Application.Abstacts;
 using Zayyen.Application.Dto.Message.Request;
 using Zayyen.Application.Dto.Message.Response;
-using Zayyen.Application.Services.Messages;
+using Zayyen.Application.Messages.Commands.MarkAsRead;
+using Zayyen.Application.Messages.Commands.Remove;
+using Zayyen.Application.Messages.Commands.Send;
+using Zayyen.Application.Messages.Commands.Update;
+using Zayyen.Application.Services.CurrentUserService;
 using Zayyen.Core.Entity;
 
 namespace Zayyen.Hubs
 {
     [Authorize]
-    public class ChatHub : Hub
+    public class ChatHub(
+        IMediator mediator,
+        ICurrentUserService currentUser,
+        IComplaintRepository complaintRepository,
+        ILogger<ChatHub> logger) : Hub
     {
-        private readonly IMessageService _messageService;
-        private readonly IComplaintRepository _complaintRepository;
-        private readonly ILogger<ChatHub> _logger;
-
-        public ChatHub(IMessageService messageService, IComplaintRepository complaintRepository, ILogger<ChatHub> logger)
+        public async Task SendMessageAsync(RequestAddMessageDto request)
         {
-            _messageService = messageService;
-            _complaintRepository = complaintRepository;
-            _logger = logger;
+            SetCurrentUser();
+            await GetAuthorizedComplaintAsync(request.ComplaintId);
+
+            var res = await mediator.Send(new SendMessageCommand
+            {
+                ComplaintId = request.ComplaintId,
+                MessageText = request.MessageText
+            }, Context.ConnectionAborted);
+
+            if (!res.IsSuccess) throw new HubException(res.Message);
+
+            var saved = res.Value!;
+            await Clients.Group(GroupName(request.ComplaintId)).SendAsync("ReceiveMessage", new ResponseGetMessageDto
+            {
+                Id = saved.Id,
+                SenderId = saved.SenderId,
+                SenderName = saved.SenderName,
+                SenderImageUrl = saved.SenderImageUrl,
+                MessageText = saved.MessageText,
+                SentAt = saved.SentAt,
+                IsRead = saved.IsRead
+            });
         }
 
-        public async Task SendMessageAsync(RequestAddMessageDto request,CancellationToken cancellationToken)
+        public async Task EditMessageAsync(RequestUpdateMessageDto request)
         {
-            Console.WriteLine("دخل SendMessageAsync");
-            var senderId = Context.User?.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+            SetCurrentUser();
+            await GetAuthorizedComplaintAsync(request.ComplaintId);
 
-            if (string.IsNullOrEmpty(senderId))
+            var res = await mediator.Send(new UpdateMessageCommand
             {
-                throw new HubException("المستخدم غير مصرح له (Unauthorized) أو التوكن غير صحيح.");
-            }
+                ComplaintId = request.ComplaintId,
+                MessageId = request.MessageId,
+                MessageText = request.MessageText
+            }, Context.ConnectionAborted);
 
-            var complaint = await GetAuthorizedComplaintAsync(senderId, request.ComplaintId);
-            var res = await _messageService.SendMessageAsync(senderId, request, cancellationToken);
-            if (!res.IsSuccess)
-            {
-                throw new HubException(res.Message);
-            }
+            if (!res.IsSuccess) throw new HubException(res.Message);
 
-            var savedMessage = res.Value;
-
-            var ret = new ResponseGetMessageDto
-            {
-                Id = savedMessage.Id,
-                SenderId = savedMessage.SenderId,
-                SenderName = savedMessage.SenderName,
-                SenderImageUrl = savedMessage.SenderImageUrl,
-                MessageText = savedMessage.MessageText,
-                SentAt = savedMessage.SentAt,
-                IsRead = savedMessage.IsRead
-            };
-
-            await Clients.Group($"complaint-{request.ComplaintId}").SendAsync("ReceiveMessage", ret);
+            await Clients.Group(GroupName(request.ComplaintId)).SendAsync("MessageEdited", res.Value);
         }
 
-        public async Task EditMessageAsync(RequestUpdateMessageDto request,CancellationToken cancellationToken)
+        public async Task DeleteMessageAsync(RequestRemoveMessageDto request)
         {
-            var senderId = Context.User?.FindFirst(ClaimTypes.NameIdentifier)?.Value;
-            if (string.IsNullOrEmpty(senderId))
+            SetCurrentUser();
+            await GetAuthorizedComplaintAsync(request.ComplaintId);
+
+            var res = await mediator.Send(new RemoveMessageCommand
             {
-                throw new HubException("المستخدم غير مصرح له (Unauthorized) أو التوكن غير صحيح.");
-            }
+                ComplaintId = request.ComplaintId,
+                MessageId = request.MessageId
+            }, Context.ConnectionAborted);
 
-            var complaint = await GetAuthorizedComplaintAsync(senderId, request.ComplaintId);
+            if (!res.IsSuccess) throw new HubException(res.Message);
 
-            var res = await _messageService.UpdateMessageAsync(senderId, request,cancellationToken);
-            if (!res.IsSuccess)
-            {
-                throw new HubException(res.Message);
-            }
-
-            var savedMessage = res.Value;
-
-            await Clients.Group($"complaint-{request.ComplaintId}").SendAsync("MessageEdited", savedMessage);
+            await Clients.Group(GroupName(request.ComplaintId)).SendAsync("MessageDeleted", res.Value);
         }
 
         public async Task MarkMessagesAsRead(RequestUpdateReadMessageDto request)
         {
             try
             {
-                var userId = Context.User?.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+                var userId = SetCurrentUser();
+                await GetAuthorizedComplaintAsync(request.ComplaintId);
 
-                if (string.IsNullOrEmpty(userId))
-                    throw new HubException("المستخدم غير مصرح له (Unauthorized) أو التوكن غير صحيح.");
+                var res = await mediator.Send(new MarkMessagesAsReadCommand
+                {
+                    ComplaintId = request.ComplaintId
+                }, Context.ConnectionAborted);
 
-                var complaint = await GetAuthorizedComplaintAsync(userId, request.ComplaintId);
+                if (!res.IsSuccess) throw new HubException(res.Message);
 
-                var res = await _messageService.UpdateReadMessageAsync(userId, request);
-
-                if (!res.IsSuccess)
-                    throw new HubException(res.Message);
-
-                var senderId = complaint.StoreOwnerId == userId ? complaint.CustomerId : complaint.StoreOwnerId;
-                await Clients.Group($"complaint-{request.ComplaintId}").SendAsync("MessagesMarkedAsRead", new
+                await Clients.Group(GroupName(request.ComplaintId)).SendAsync("MessagesMarkedAsRead", new
                 {
                     complaintId = request.ComplaintId,
                     readBy = userId
                 });
             }
-            catch (Exception ex)
+            catch (Exception ex) when (ex is not HubException)
             {
-                _logger.LogError(
-                    ex,
-                    "Error marking messages as read. ComplaintId: {ComplaintId}",
-                    request.ComplaintId);
-
+                logger.LogError(ex, "Error marking messages as read. ComplaintId: {ComplaintId}", request.ComplaintId);
                 throw new HubException("حدث خطا داخلي");
             }
         }
 
-        public async Task DeleteMessageAsync(RequestRemoveMessageDto request,CancellationToken cancellationToken)
-        {
-            var senderId = Context.User?.FindFirst(ClaimTypes.NameIdentifier)?.Value;
-            if (string.IsNullOrEmpty(senderId))
-            {
-                throw new HubException("المستخدم غير مصرح له (Unauthorized) أو التوكن غير صحيح.");
-            }
-
-            var complaint = await GetAuthorizedComplaintAsync(senderId, request.ComplaintId);
-
-            var res = await _messageService.RemoveMessageAsync(senderId, request,cancellationToken);
-            if (!res.IsSuccess)
-            {
-                throw new HubException(res.Message);
-            }
-
-            var ret = res.Value;
-            await Clients
-                .Group($"complaint-{request.ComplaintId}")
-                .SendAsync("MessageDeleted", ret);
-        }
-
         public async Task JoinComplaintGroup(int complaintId)
         {
-            var userId = Context.User?.FindFirst(ClaimTypes.NameIdentifier)?.Value;
-
-            if (string.IsNullOrEmpty(userId))
-            {
-                throw new HubException("المستخدم غير مصرح له.");
-            }
-
-            var complaint = await GetAuthorizedComplaintAsync(userId, complaintId);
-
-            var groupName = $"complaint-{complaintId}";
-
-            await Groups.AddToGroupAsync(Context.ConnectionId, groupName);
+            SetCurrentUser();
+            await GetAuthorizedComplaintAsync(complaintId);
+            await Groups.AddToGroupAsync(Context.ConnectionId, GroupName(complaintId));
         }
 
-        private async Task<Complaint> GetAuthorizedComplaintAsync(
-            string userId,
-            int complaintId)
+        private static string GroupName(int complaintId) => $"complaint-{complaintId}";
+
+        private string SetCurrentUser()
         {
-            var complaint = await _complaintRepository.GetByIdAsync(complaintId);
-                
+            var userId = Context.User?.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+            if (string.IsNullOrEmpty(userId))
+                throw new HubException("المستخدم غير مصرح له.");
 
-            if (complaint == null)
-            {
-                throw new HubException("الشكوى غير موجودة.");
-            }
+            currentUser.SetUserId(userId);
+            return userId;
+        }
 
-            if (complaint.CustomerId != userId &&
-                complaint.StoreOwnerId != userId)
-            {
-                throw new HubException(
-                    "ليس لديك صلاحية للدخول إلى هذه المحادثة.");
-            }
+        private async Task<Complaint> GetAuthorizedComplaintAsync(int complaintId)
+        {
+            var complaint = await complaintRepository.GetByIdAsync(complaintId, Context.ConnectionAborted)
+                ?? throw new HubException("الشكوى غير موجودة.");
+
+            if (complaint.CustomerId != currentUser.UserId && complaint.StoreOwnerId != currentUser.UserId)
+                throw new HubException("ليس لديك صلاحية للدخول إلى هذه المحادثة.");
 
             return complaint;
         }
+        public Task LeaveComplaintGroup(int complaintId)
+    => Groups.RemoveFromGroupAsync(Context.ConnectionId, $"complaint-{complaintId}");
     }
 }

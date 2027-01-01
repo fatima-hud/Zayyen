@@ -4,6 +4,6 @@ namespace Zayyen.Application.Abstacts
 {
     public interface IExchangeRateRepository : IGenericRepositoryAsync<ExchangeRate>
     {
-        Task<ExchangeRate?> GetLastRateAsync();
+        Task<ExchangeRate?> GetLastRateAsync(CancellationToken cancellationToken);
     }
 }

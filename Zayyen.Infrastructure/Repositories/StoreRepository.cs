@@ -1,10 +1,5 @@
-﻿using Microsoft.EntityFrameworkCore;
-using System.Security.Cryptography.X509Certificates;
-using Zayyen.Application.Abstacts;
-using Zayyen.Application.Dto.Store.Response;
-using Zayyen.Core.Entity;
+﻿using Zayyen.Application.Dto.Store.Response;
 using Zayyen.Core.Enums;
-using Zayyen.Database;
 namespace Zayyen.Infrastructure.Repositories
 {
     public class StoreRepository : GenericRepositoryAsync<Store>, IStoreRepository
@@ -37,9 +32,9 @@ namespace Zayyen.Infrastructure.Repositories
             var stores = await _dbContext.Stores.Where(e => e.StoreStatus == enStoreStatus.Approved && e.IsActive).ToListAsync();
             return stores;
         }
-        public async Task<Store> GetStoreByAdminAsync(string ownerId)
+        public async Task<Store> GetStoreByAdminAsync(string ownerId, int storeId, CancellationToken cancellationToken)
         {
-            var store = await _dbContext.Stores.FirstOrDefaultAsync(e => e.OwnerId == ownerId && e.IsActive);
+            var store = await _dbContext.Stores.FirstOrDefaultAsync(e => e.OwnerId == ownerId && e.IsActive && e.Id == storeId, cancellationToken);
             return store;
         }
         public async Task<Store> GetUnActiveStoreByAdminAsync(string ownerId)
@@ -86,6 +81,11 @@ namespace Zayyen.Infrastructure.Repositories
             .ToListAsync();
             return res;
         }
+
+        public async Task<List<Store>> GetAllStoresByAdminAsync(string ownerId, CancellationToken cancellationToken)
+        {
+            var stores = await _dbContext.Stores.Where(e => e.OwnerId == ownerId).ToListAsync(cancellationToken);
+            return stores;
+        }
     }
 }
-       
